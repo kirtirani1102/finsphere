@@ -1,35 +1,45 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React, { useState } from 'react';
+import { useAccount } from 'wagmi';
+import { useFinSphere } from './hooks/useFinSphere';
+import { ethers } from 'ethers';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { address } = useAccount();
+  const finSphere = useFinSphere();
+  const [balance, setBalance] = useState<string>('0');
+
+  const getBalance = async () => {
+    if (!finSphere || !address) return;
+    try {
+      const bal = await finSphere.getBalance(address);
+      setBalance(ethers.utils.formatEther(bal));
+    } catch (err) {
+      console.error(err);
+      alert('Error fetching balance');
+    }
+  };
+
+  const deposit = async () => {
+    if (!finSphere) return;
+    try {
+      const tx = await finSphere.deposit({ value: ethers.utils.parseEther('1') });
+      await tx.wait();
+      alert('Deposit successful');
+    } catch (err) {
+      console.error(err);
+      alert('Deposit failed');
+    }
+  };
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div className="p-5">
+      <h1>FinSphere Dashboard</h1>
+      <p>Wallet Address: {address}</p>
+      <button onClick={deposit}>Deposit 1 ETH</button>
+      <button onClick={getBalance}>Check Balance</button>
+      <p>Balance: {balance} ETH</p>
+    </div>
+  );
 }
 
-export default App
+export default App;
